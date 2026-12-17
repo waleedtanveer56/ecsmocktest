@@ -57,7 +57,7 @@ export function AboutPrivacyPage() {
           </div>
         </section>
 
-        <section className="space-y-3 border-t border-[#E2E8F0] pt-6">
+        <section id="privacy" className="space-y-3 border-t border-[#E2E8F0] pt-6">
           <h2 className="text-lg font-semibold text-[#172033]">3. Zero-Collection Privacy Policy</h2>
           <div className="space-y-2.5 text-sm text-[#64748B] leading-relaxed">
             <p>

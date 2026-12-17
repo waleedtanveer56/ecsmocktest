@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Menu, X } from 'lucide-react';
+import { SocialLinks } from './SocialLinks';
 
 interface LayoutProps {
   currentPath: string;
@@ -38,7 +39,7 @@ export function PublicLayout({ currentPath, onNavigate, children }: LayoutProps)
     <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#172033]">
       {/* Strict 3-Zone Top Bar Contract */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-[#E2E8F0] print:hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-6 lg:gap-8">
           {/* Zone 1: Single text wordmark */}
           <button
             type="button"
@@ -48,8 +49,8 @@ export function PublicLayout({ currentPath, onNavigate, children }: LayoutProps)
             ECS Practice Lab
           </button>
 
-          {/* Zone 2: Concise single-line navigation links */}
-          <nav className="hidden md:flex items-center gap-6" aria-label="Main navigation">
+          {/* Zone 2: Concise single-line navigation links + official channels */}
+          <nav className="hidden lg:flex items-center gap-5" aria-label="Main navigation">
             {navItems.map((item) => {
               const isActive = currentPath === item.path;
               return (
@@ -67,9 +68,11 @@ export function PublicLayout({ currentPath, onNavigate, children }: LayoutProps)
                 </button>
               );
             })}
+            <span className="h-4 w-px bg-[#E2E8F0]" aria-hidden="true" />
+            <SocialLinks variant="nav" />
           </nav>
 
-          {/* Zone 3: Primary CTA + Mobile toggle */}
+          {/* Zone 3: Primary CTA + Mobile/Tablet toggle */}
           <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
@@ -83,33 +86,36 @@ export function PublicLayout({ currentPath, onNavigate, children }: LayoutProps)
               aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobileOpen}
               onClick={() => setMobileOpen((prev) => !prev)}
-              className="md:hidden p-2 rounded-lg text-[#64748B] hover:text-[#172033] hover:bg-[#F1F5F9] transition-colors"
+              className="lg:hidden p-2 rounded-lg text-[#64748B] hover:text-[#172033] hover:bg-[#F1F5F9] transition-colors cursor-pointer"
             >
               {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
 
-        {/* Mobile menu drawer */}
+        {/* Mobile & Tablet menu drawer */}
         {mobileOpen && (
-          <div className="md:hidden bg-white border-t border-[#E2E8F0] px-4 py-4 space-y-2">
+          <div className="lg:hidden bg-white border-t border-[#E2E8F0] px-4 py-4 space-y-1.5">
             {navItems.map((item) => (
               <button
                 key={item.path}
                 type="button"
                 onClick={() => handleNavClick(item.path)}
-                className="block w-full text-left px-3 py-2.5 text-sm font-medium text-[#172033] hover:bg-[#F1F5F9] rounded-lg"
+                className="block w-full text-left px-3 py-2.5 text-sm font-medium text-[#172033] hover:bg-[#F1F5F9] rounded-lg cursor-pointer"
               >
                 {item.label}
               </button>
             ))}
-            <button
-              type="button"
-              onClick={() => handleNavClick('/#mock-papers')}
-              className="block w-full text-center px-4 py-2.5 text-sm font-semibold text-white bg-[#2563EB] rounded-lg"
-            >
-              Start Mock Test
-            </button>
+            <SocialLinks variant="mobile-nav" onLinkClick={() => setMobileOpen(false)} />
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={() => handleNavClick('/#mock-papers')}
+                className="block w-full text-center px-4 py-2.5 text-sm font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-lg cursor-pointer"
+              >
+                Start Mock Test
+              </button>
+            </div>
           </div>
         )}
       </header>
@@ -117,24 +123,39 @@ export function PublicLayout({ currentPath, onNavigate, children }: LayoutProps)
       <main className="flex-1">{children}</main>
 
       <footer className="bg-white border-t border-[#E2E8F0] mt-16 print:hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+          <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
+            <div className="space-y-2 max-w-xl">
               <p className="text-sm font-semibold text-[#172033]">ECS Practice Lab</p>
-              <p className="mt-1 text-xs text-[#64748B] max-w-xl">
-                Independent English Communication Skills practice and self-assessment platform aligned with ICAP ECS and Aptis General structures. Runs locally in your browser with zero account or personal data collection. Not officially affiliated with or endorsed by ICAP.
+              <p className="text-xs text-[#64748B] leading-relaxed">
+                An independent ICAP ECS practice platform providing full-length mock examinations, answer solutions and structured self-assessment.
+              </p>
+              <p className="text-xs text-[#64748B] leading-relaxed">
+                Runs locally in your browser with zero account or personal data collection. Independent educational practice resource—not officially affiliated with or endorsed by ICAP or the British Council.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[#64748B]">
-              <button type="button" onClick={() => onNavigate('/about')} className="hover:text-[#2563EB] cursor-pointer">
-                About & Privacy
-              </button>
-              <button type="button" onClick={() => onNavigate('/about#terms')} className="hover:text-[#2563EB] cursor-pointer">
-                Terms & Disclaimers
-              </button>
-              <button type="button" onClick={() => handleNavClick('/#mock-papers')} className="hover:text-[#2563EB] cursor-pointer">
-                Mock Papers
-              </button>
+
+            <div className="space-y-4 lg:text-right">
+              <div className="lg:flex lg:justify-end">
+                <SocialLinks variant="footer" />
+              </div>
+              <div className="flex flex-wrap lg:justify-end items-center gap-x-5 gap-y-2 text-xs text-[#64748B]">
+                <button type="button" onClick={() => onNavigate('/about')} className="hover:text-[#2563EB] cursor-pointer">
+                  About
+                </button>
+                <button type="button" onClick={() => onNavigate('/about#privacy')} className="hover:text-[#2563EB] cursor-pointer">
+                  Privacy Policy
+                </button>
+                <button type="button" onClick={() => onNavigate('/about#terms')} className="hover:text-[#2563EB] cursor-pointer">
+                  Terms &amp; Disclaimers
+                </button>
+                <button type="button" onClick={() => handleNavClick('/#format')} className="hover:text-[#2563EB] cursor-pointer">
+                  Examination Information
+                </button>
+                <button type="button" onClick={() => handleNavClick('/#mock-papers')} className="hover:text-[#2563EB] cursor-pointer">
+                  Mock Papers
+                </button>
+              </div>
             </div>
           </div>
         </div>

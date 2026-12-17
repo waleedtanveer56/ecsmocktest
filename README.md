@@ -1,22 +1,24 @@
 # ECS Practice Lab
 
-**ECS Practice Lab** is an independent, static, browser-based English Communication Skills (ECS) mock examination and structured self-assessment platform aligned with the official 110-minute ICAP ECS and Aptis General examination format.
+**ECS Practice Lab** is an independent, static, browser-based English Communication Skills (ECS) mock examination and structured self-assessment platform aligned with the official 110-minute ICAP Education Scheme 2025 ECS and Aptis General examination format.
 
 ## Features
 
-- **Zero Registration, Zero Accounts, Zero External Data Collection**: Students can open the website and immediately start any mock examination without entering a name, ICAP CRN, or password.
-- **Zero AI & Zero Backend Databases**: Runs entirely as a static React/Vite application in the browser with built-in answer keys, passage evidence, and manually authored model writing responses.
-- **Complete 110-Minute Examination Structure** across **3 Full-Length Mock Papers**:
-  - **Section A — Core Test (25 minutes)**: 25 Grammar MCQs + 25 Vocabulary items (word matching, definitions, contextual usage, word pairs, collocations).
-  - **Section B — Reading Comprehension (35 minutes)**: Part 1 (5 sentence MCQs), Part 2 (2 sentence-ordering cohesion tasks), Part 3 (4 opinions matched to 7 statements), Part 4 (~750-word passage with 7 paragraphs and 8 headings).
-  - **Section C — Writing Tasks (50 minutes)**: Part 1 (5 short word-level chat replies), Part 2 (20–30 words), Part 3 (3 forum responses, 30–40 words each), Part 4 (Informal email 40–50 words + Formal email 120–150 words).
-- **Browser-Local Temporary Persistence**: Active answers, section locking, and reload-safe countdown timers persist in `localStorage` so accidental refreshes do not lose progress. Includes a **Clear Saved Attempt** control.
-- **Post-Submission Solutions & Writing Self-Assessment**:
-  - Locked before submission.
-  - **Results Summary**: Shows total objective items attempted, correct, incorrect, unanswered, Core results, Reading results, overall objective accuracy percentage, time taken, and Writing status (`Self-assessment required`).
-  - **Core Solutions**: Question-by-question answers with clear grammar and vocabulary explanations.
-  - **Reading Solutions**: Supporting clues, complete 6-sentence cohesion sequences, verbatim speaker quotes for opinion matching, paragraph central ideas, and explanation of the unused distractor heading.
-  - **Writing Model Answers & Interactive Checklists**: Side-by-side comparison with model examples respecting exact word limits, vocabulary/expressions, grammar structures, register notes, and persistent self-assessment checklists.
+- **Zero Registration, Zero Accounts, Zero External Data Collection**: Attempt any full-length mock examination immediately without entering a name, ICAP CRN, or password.
+- **Zero AI & Zero Backend Databases**: Runs purely client-side in React + TypeScript + Vite with deterministic scoring, evidence-backed answer keys, and word-count-verified model writing responses.
+- **Complete 110-Minute Examination Structure** across **3 Full-Length Mock Papers** (`B1–B2+` balanced calibration):
+  - **Section A — Core Test (25 minutes)**: 25 Grammar MCQs (3 options) + 25 Vocabulary items (4 options across word matching, definitions, contextual usage, word pairs, and collocations).
+  - **Section B — Reading Comprehension (35 minutes)**: Part 1 (5 sentence MCQs), Part 2 (2 sentence-ordering cohesion tasks), Part 3 (4 opinions matched to 7 statements), Part 4 (~750-word passage with 7 paragraphs and 8 headings, enforcing strict 1-to-1 matching).
+  - **Section C — Writing Tasks (50 minutes)**: Part 1 (5 word-level chat replies), Part 2 (20–30 words), Part 3 (3 forum responses, 30–40 words each), Part 4 (Informal email 40–50 words + Formal email 120–150 words around a shared situation).
+- **Anti-Bias & Fair Exam Simulation**:
+  - Balanced canonical answer distribution plus deterministic per-attempt shuffling of MCQ choices and Reading Part 4 headings.
+  - Reload-safe section timers with non-carryover section locking and local autosave.
+- **Post-Submission Diagnostics, Solutions & 4-Level Writing Rubric**:
+  - 10-section printable Diagnostic Results Report with Core/Reading accuracy, topic diagnostics, active time breakdown, targeted revision recommendations, and a 7-day personal study plan.
+  - Cross-Paper Progress Dashboard in `localStorage` tracking Core, Reading, Grammar, Vocabulary, and Reading Parts 1–4 progression across completed papers.
+  - Evidence-backed Solutions Explorer (`Core`, `Reading`, `All Incorrect`, `All Unanswered`, and `Writing Model Answers`) with distractor rationales, adjacent cohesion links, verbatim speaker quotes, unused heading explanations, and a model-comparison-gated 4-level Writing self-assessment rubric.
+  - Official educational reference summary citing ICAP's ECS Assessment FAQs dated **3 November 2026** (without inventing official scaled-score conversions or pass percentages).
+- **SEO & Branded Icons**: Route-aware metadata, OpenGraph & Twitter cards, Schema.org `WebApplication` + `FAQPage` JSON-LD, `robots.txt`, `sitemap.xml`, `site.webmanifest`, and custom SVG/PNG favicons.
 
 ## Local Development
 
@@ -29,7 +31,7 @@ Open `http://localhost:3000` in your browser.
 
 ## Testing & Verification
 
-Run unit tests (covering scoring logic, timer state machine, solution lock gate, and exact model writing word counts):
+Run unit tests (covering scoring invariants, deterministic shuffling, Reading Part 4 one-to-one enforcement, non-carryover timing, word counts, cross-paper trends, and route SEO rules):
 
 ```bash
 npx --yes tsx --test tests/core.test.ts
@@ -44,10 +46,4 @@ npm run build
 
 ## Static Hosting Deployment
 
-ECS Practice Lab builds to static files in `dist/` (`npm run build`) and can be hosted directly on any static web host (Vercel, Netlify, Cloudflare Pages, GitHub Pages, or static container hosting) with SPA routing fallback to `index.html`. No environment variables or API keys are required.
-
-## Adding Additional Mock Papers
-
-1. Create a new file under `src/data/` (e.g. `mock4.ts`) using `buildMockPaper(...)` from `src/data/mockBuilder.ts`.
-2. Provide complete objective explanations, Reading supporting evidence/quotes/central ideas, and Writing model answers satisfying each task's word limits.
-3. Export the bundle from `src/data/mockCatalog.ts`.
+ECS Practice Lab compiles to static assets in `dist/` (`npm run build`) and can be deployed directly to any static host (Vercel, Netlify, Cloudflare Pages, GitHub Pages, or container static serving) with SPA fallback to `index.html`. No environment variables or API keys are required.

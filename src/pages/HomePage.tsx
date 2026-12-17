@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   BarChart3,
@@ -8,7 +8,6 @@ import {
   Clock,
   ExternalLink,
   FileCheck2,
-  History,
   Info,
   Play,
   Printer,
@@ -17,6 +16,11 @@ import {
 import type { LocalAttemptState } from '../../shared/types';
 import { formatCountdown, formatDurationMs } from '../../shared/utils';
 import { MultiSeriesLineChart } from '../components/Charts';
+import { EngiPremiumPromotionCard } from '../components/EngiPremiumPromotionCard';
+import { EngiPremiumPromotionModal } from '../components/EngiPremiumPromotionModal';
+import { WhatsAppChannelCard } from '../components/WhatsAppChannelCard';
+import { YouTubeChannelCard } from '../components/YouTubeChannelCard';
+import { ENGI_PROMO_DELAY_MS, SOCIAL_SECTION_COPY } from '../config/socialAndPromo';
 import { MOCK_TEST_CATALOG } from '../data/mockCatalog';
 import { buildCrossPaperProgressRows } from '../lib/diagnostics';
 import {
@@ -27,6 +31,10 @@ import {
   listSubmittedAttempts,
   startNewMockAttempt,
 } from '../lib/localExamStore';
+import {
+  markPromoDismissedForSession,
+  shouldScheduleEngiPromoPopup,
+} from '../lib/promoSession';
 
 interface HomePageProps {
   onNavigate: (path: string) => void;
@@ -37,6 +45,8 @@ export function HomePage({ onNavigate }: HomePageProps) {
   const [activeAttempt, setActiveAttempt] = useState<LocalAttemptState | null>(null);
   const [submittedAttempts, setSubmittedAttempts] = useState<LocalAttemptState[]>([]);
   const [confirmResetMockId, setConfirmResetMockId] = useState<string | null>(null);
+  const [showEngiPromo, setShowEngiPromo] = useState(false);
+  const inMemoryPromoDismissedRef = useRef(false);
 
   const refreshLocalState = () => {
     setActiveAttempt(getActiveAttempt());
@@ -44,7 +54,42 @@ export function HomePage({ onNavigate }: HomePageProps) {
   };
 
   useEffect(() => {
-    refreshLocalState();
+    const currentActive = getActiveAttempt();
+    setActiveAttempt(currentActive);
+    setSubmittedAttempts(listSubmittedAttempts());
+
+    const hasInProgressExam = Boolean(currentActive && currentActive.status === 'in_progress');
+    if (
+      !shouldScheduleEngiPromoPopup({
+        pathname: window.location.pathname,
+        hasInProgressExam,
+        inMemoryDismissed: inMemoryPromoDismissedRef.current,
+      })
+    ) {
+      return;
+    }
+
+    const timerId = window.setTimeout(() => {
+      const cleanPath = (window.location.pathname || '/').split('#')[0] || '/';
+      const latestActive = getActiveAttempt();
+      const activeNow = Boolean(latestActive && latestActive.status === 'in_progress');
+      if (cleanPath !== '/' || activeNow || inMemoryPromoDismissedRef.current) {
+        return;
+      }
+      inMemoryPromoDismissedRef.current = true;
+      markPromoDismissedForSession();
+      setShowEngiPromo(true);
+    }, ENGI_PROMO_DELAY_MS);
+
+    return () => {
+      window.clearTimeout(timerId);
+    };
+  }, []);
+
+  const handleDismissEngiPromo = useCallback(() => {
+    inMemoryPromoDismissedRef.current = true;
+    markPromoDismissedForSession();
+    setShowEngiPromo(false);
   }, []);
 
   const handleStartMock = (mockTestId: string) => {
@@ -140,6 +185,9 @@ export function HomePage({ onNavigate }: HomePageProps) {
                   <img
                     src="/src/assets/images/hero_ecs_assessment_1797491007982.jpg"
                     alt="Clean academic study desk showing English reading passages and self-assessment materials"
+                    width={1200}
+                    height={800}
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     onError={() => setImgError(true)}
                     className="w-full h-full object-cover"
@@ -621,6 +669,32 @@ export function HomePage({ onNavigate }: HomePageProps) {
           ))}
         </div>
       </section>
+
+      {/* Engi Premium Secondary Study Card */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 print:hidden">
+        <EngiPremiumPromotionCard />
+      </section>
+
+      {/* Stay Connected with CA Strategic Study (YouTube & WhatsApp Channel) */}
+      <section id="community" className="bg-[#F1F5F9] border-t border-[#E2E8F0] py-14 print:hidden">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+          <div className="max-w-2xl">
+            <h2 className="text-2xl sm:text-3xl font-bold text-[#172033]">
+              {SOCIAL_SECTION_COPY.heading}
+            </h2>
+            <p className="mt-2 text-sm text-[#64748B] leading-relaxed">
+              {SOCIAL_SECTION_COPY.description}
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <YouTubeChannelCard />
+            <WhatsAppChannelCard />
+          </div>
+        </div>
+      </section>
+
+      {/* Engi Premium Promotional Popup */}
+      <EngiPremiumPromotionModal isOpen={showEngiPromo} onDismiss={handleDismissEngiPromo} />
 
       {/* Overwrite Active Exam Modal */}
       {confirmResetMockId && (

@@ -9,6 +9,23 @@ import {
 import { MOCK_BUNDLES } from '../src/data/mockCatalog';
 import { extractPublicQuestions } from '../src/data/mockBuilder';
 import { buildCrossPaperProgressRows, generateDeterministicRecommendations, generateSevenDayRevisionPlan } from '../src/lib/diagnostics';
+import { getRouteSeoConfig } from '../src/lib/seo';
+import {
+  buildWhatsAppContactUrl,
+  ENGI_PROMO_ACCESS_MESSAGE,
+  ENGI_PROMO_CARD_ENQUIRY_MESSAGE,
+  ENGI_PROMO_DETAILS_MESSAGE,
+  ENGI_PROMOTION_COPY,
+  WHATSAPP_CHANNEL_URL,
+  WHATSAPP_CONTACT_URL,
+  YOUTUBE_URL,
+} from '../src/config/socialAndPromo';
+import {
+  isPromoDismissedForSession,
+  markPromoDismissedForSession,
+  shouldScheduleEngiPromoPopup,
+  type SessionStorageLike,
+} from '../src/lib/promoSession';
 import {
   advanceActiveSection,
   calculateSelfAssessmentProgress,
@@ -344,4 +361,127 @@ test('local storage locks solutions until submission, enforces non-carryover tim
   clearActiveAttempt(storage);
   clearAllSavedAttempts(storage);
   assert.equal(listSubmittedAttempts(storage).length, 0);
+});
+
+test('route SEO config keeps optimal title/description lengths and restricts indexing on private session routes', () => {
+  const publicRoutes = ['/', '/about'];
+  for (const route of publicRoutes) {
+    const cfg = getRouteSeoConfig(route);
+    assert.ok(cfg.title.length >= 30 && cfg.title.length <= 60, `Title length for ${route}: ${cfg.title.length}`);
+    assert.ok(cfg.description.length >= 120 && cfg.description.length <= 165, `Description length for ${route}: ${cfg.description.length}`);
+    assert.ok(cfg.robots.startsWith('index, follow'));
+    assert.equal(cfg.canonicalPath, route);
+  }
+
+  const privateRoutes = ['/exam', '/results/att_123', '/solutions/att_123'];
+  for (const route of privateRoutes) {
+    const cfg = getRouteSeoConfig(route);
+    assert.equal(cfg.robots, 'noindex, nofollow');
+  }
+});
+
+test('social URLs, WhatsApp encoded messages, and Engi promo URL exclusion match specification', () => {
+  assert.equal(YOUTUBE_URL, 'https://youtube.com/@castrategystudy');
+  assert.equal(WHATSAPP_CHANNEL_URL, 'https://whatsapp.com/channel/0029VbDTg05DTkK0iQX6Lf3D');
+  assert.equal(WHATSAPP_CONTACT_URL, 'https://wa.me/923256146706');
+
+  assert.equal(
+    buildWhatsAppContactUrl(ENGI_PROMO_ACCESS_MESSAGE),
+    'https://wa.me/923256146706?text=Assalam-o-Alaikum%2C%20I%20am%20interested%20in%20getting%20access%20to%20Engi%20Premium.'
+  );
+  assert.equal(
+    buildWhatsAppContactUrl(ENGI_PROMO_DETAILS_MESSAGE),
+    'https://wa.me/923256146706?text=Assalam-o-Alaikum%2C%20I%20would%20like%20to%20know%20more%20about%20Engi%20Premium.'
+  );
+  assert.equal(
+    buildWhatsAppContactUrl(ENGI_PROMO_CARD_ENQUIRY_MESSAGE),
+    'https://wa.me/923256146706?text=Assalam-o-Alaikum%2C%20I%20would%20like%20information%20about%20Engi%20Premium.'
+  );
+
+  const promoSerialized = JSON.stringify(ENGI_PROMOTION_COPY).toLowerCase();
+  assert.equal(promoSerialized.includes('workers.dev'), false);
+  assert.equal(promoSerialized.includes('http'), false);
+});
+
+test('Engi promo popup session gating blocks exam, results, solutions, active attempts, and survives unavailable sessionStorage', () => {
+  const mem = new Map<string, string>();
+  const mockSessionStorage: SessionStorageLike = {
+    getItem: (k) => mem.get(k) ?? null,
+    setItem: (k, v) => mem.set(k, v),
+  };
+
+  assert.equal(
+    shouldScheduleEngiPromoPopup({
+      pathname: '/',
+      hasInProgressExam: false,
+      inMemoryDismissed: false,
+      storage: mockSessionStorage,
+    }),
+    true
+  );
+
+  // Never show during active exam or on non-homepage routes
+  assert.equal(
+    shouldScheduleEngiPromoPopup({
+      pathname: '/',
+      hasInProgressExam: true,
+      inMemoryDismissed: false,
+      storage: mockSessionStorage,
+    }),
+    false
+  );
+  for (const blockedPath of ['/exam', '/results/att_1', '/solutions/att_1', '/about']) {
+    assert.equal(
+      shouldScheduleEngiPromoPopup({
+        pathname: blockedPath,
+        hasInProgressExam: false,
+        inMemoryDismissed: false,
+        storage: mockSessionStorage,
+      }),
+      false
+    );
+  }
+
+  // Dismissing in sessionStorage blocks repeat appearance
+  markPromoDismissedForSession(mockSessionStorage);
+  assert.equal(isPromoDismissedForSession(mockSessionStorage), true);
+  assert.equal(
+    shouldScheduleEngiPromoPopup({
+      pathname: '/',
+      hasInProgressExam: false,
+      inMemoryDismissed: false,
+      storage: mockSessionStorage,
+    }),
+    false
+  );
+
+  // Unavailable/throwing sessionStorage fails gracefully
+  const brokenSessionStorage: SessionStorageLike = {
+    getItem: () => {
+      throw new Error('SecurityError');
+    },
+    setItem: () => {
+      throw new Error('SecurityError');
+    },
+  };
+  assert.doesNotThrow(() => markPromoDismissedForSession(brokenSessionStorage));
+  assert.equal(isPromoDismissedForSession(brokenSessionStorage), false);
+  assert.equal(
+    shouldScheduleEngiPromoPopup({
+      pathname: '/',
+      hasInProgressExam: false,
+      inMemoryDismissed: false,
+      storage: brokenSessionStorage,
+    }),
+    true
+  );
+  assert.equal(
+    shouldScheduleEngiPromoPopup({
+      pathname: '/',
+      hasInProgressExam: false,
+      inMemoryDismissed: true,
+      storage: brokenSessionStorage,
+    }),
+    false
+  );
 });

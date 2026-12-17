@@ -6,9 +6,14 @@ import { ExamPage } from './pages/ExamPage';
 import { HomePage } from './pages/HomePage';
 import { ResultsPage } from './pages/ResultsPage';
 import { SolutionsPage } from './pages/SolutionsPage';
+import { applyRouteSeo } from './lib/seo';
 
 export default function App() {
   const [path, setPath] = useState(() => window.location.pathname || '/');
+
+  useEffect(() => {
+    applyRouteSeo(path);
+  }, [path]);
 
   useEffect(() => {
     const onPopState = () => {

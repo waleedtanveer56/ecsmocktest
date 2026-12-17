@@ -1,0 +1,27 @@
+{
+  "name": "ECS Practice Lab — ICAP ECS Mock Exams",
+  "short_name": "ECS Practice Lab",
+  "description": "Attempt 3 full-length 110-minute ICAP ECS mock exams with instant Core & Reading scoring, evidence-backed keys, and a 4-level Writing rubric.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8FAFC",
+  "theme_color": "#2563EB",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

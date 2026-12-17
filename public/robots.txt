@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Allow: /about
+Disallow: /exam
+Disallow: /results/
+Disallow: /solutions/
+
+Sitemap: /sitemap.xml
