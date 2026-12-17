@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { PublicLayout } from './components/Layout';
 import { AboutPrivacyPage } from './pages/AboutPrivacyPage';
@@ -57,5 +58,10 @@ export default function App() {
     );
   };
 
-  return <ErrorBoundary>{renderContent()}</ErrorBoundary>;
+  return (
+    <ErrorBoundary>
+      {renderContent()}
+      <SpeedInsights />
+    </ErrorBoundary>
+  );
 }
