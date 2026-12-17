@@ -54,3 +54,20 @@
     scroll-behavior: auto !important;
   }
 }
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  body {
+    background-color: #ffffff !important;
+    color: #172033 !important;
+  }
+
+  section,
+  article {
+    break-inside: avoid;
+  }
+}
+

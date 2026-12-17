@@ -229,13 +229,19 @@ export function evaluateExamObjective(
       const paraKeys = Object.keys(expectedMap);
       const maxMarks = paraKeys.length || 7;
 
+      // Enforce one-to-one heading use: each heading ID may score at most once
+      const claimedHeadings = new Set<string>();
       let matches = 0;
       let attempted = 0;
       for (const pId of paraKeys) {
-        if (submittedMap[pId]) {
+        const chosen = submittedMap[pId];
+        if (chosen) {
           attempted += 1;
-          if (submittedMap[pId] === expectedMap[pId]) {
-            matches += 1;
+          if (!claimedHeadings.has(chosen)) {
+            claimedHeadings.add(chosen);
+            if (chosen === expectedMap[pId]) {
+              matches += 1;
+            }
           }
         }
       }

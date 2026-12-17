@@ -2,6 +2,13 @@ export type SectionKey = 'core' | 'reading' | 'writing';
 
 export type DifficultyLevel = 'easy' | 'medium' | 'hard';
 
+export type VocabFormat =
+  | 'word_matching'
+  | 'definition'
+  | 'contextual_usage'
+  | 'word_pair'
+  | 'collocation';
+
 export type QuestionType =
   | 'grammar_mcq'
   | 'vocabulary_mcq'
@@ -18,6 +25,7 @@ export interface QuestionCohesionSolution {
   fixedFirstSentence: string;
   orderedSentences: string[];
   cohesionNotes: string;
+  adjacentLinks?: string[];
 }
 
 export interface QuestionOpinionRationale {
@@ -27,6 +35,7 @@ export interface QuestionOpinionRationale {
   profileName: string;
   supportingQuote: string;
   explanation: string;
+  paraphraseNote?: string;
 }
 
 export interface QuestionHeadingAnalysis {
@@ -36,10 +45,12 @@ export interface QuestionHeadingAnalysis {
   correctHeadingId: string;
   correctHeadingText: string;
   reason: string;
+  competingHeadingsNote?: string;
 }
 
 export interface QuestionSolutionDetails {
   supportingEvidence?: string;
+  distractorNotes?: string;
   cohesionSolution?: QuestionCohesionSolution;
   opinionRationales?: QuestionOpinionRationale[];
   headingAnalyses?: QuestionHeadingAnalysis[];
@@ -78,7 +89,7 @@ export interface QuestionBankItem {
     }[];
     minWords?: number;
     maxWords?: number;
-    vocabFormat?: 'word_matching' | 'definition' | 'contextual_usage' | 'word_pair' | 'collocation';
+    vocabFormat?: VocabFormat;
   };
   answerOptions?: { id: string; text: string }[];
   correctAnswer: string | Record<string, string> | string[];
@@ -126,6 +137,7 @@ export interface MockTestMeta {
   title: string;
   description: string;
   focusArea: string;
+  difficultyFocus: string;
   syllabusVersion: string;
   coreDuration: number; // 25 mins
   readingDuration: number; // 35 mins
@@ -214,6 +226,29 @@ export interface ObjectiveScoreSummary {
   topicBreakdown: TopicBreakdownItem[];
 }
 
+export interface AttemptPresentationOrder {
+  seed: string;
+  mcqOptionOrder: Record<string, string[]>;
+  cohesionSentenceOrder: Record<string, string[]>;
+  headingOrder: Record<string, string[]>;
+}
+
+export interface SectionTimingRecord {
+  startedAt: number | null;
+  completedAt: number | null;
+  expiredAt: number | null;
+  timeSpentMs: number;
+  availableRemainingMs: number;
+  completionType: 'manual' | 'expired' | 'submitted' | null;
+}
+
+export type RubricLevel = 1 | 2 | 3 | 4;
+
+export interface WritingRubricEntry {
+  comparedWithModel: boolean;
+  ratings: Record<string, RubricLevel>;
+}
+
 export type AttemptStatus = 'in_progress' | 'submitted' | 'expired_submitted';
 
 export interface LocalAttemptState {
@@ -227,8 +262,11 @@ export interface LocalAttemptState {
   submissionTime: number | null;
   totalExpiryTime: number;
   sectionExpiryTimes: Partial<Record<SectionKey, number>>;
+  sectionTimings: Record<SectionKey, SectionTimingRecord>;
+  presentationOrder: AttemptPresentationOrder;
   answers: SubmittedAnswers;
   objectiveResults: ObjectiveItemResult[];
   objectiveSummary: ObjectiveScoreSummary | null;
   selfAssessmentChecks: Record<string, boolean[]>;
+  writingRubric: Record<string, WritingRubricEntry>;
 }

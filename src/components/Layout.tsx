@@ -37,7 +37,7 @@ export function PublicLayout({ currentPath, onNavigate, children }: LayoutProps)
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#172033]">
       {/* Strict 3-Zone Top Bar Contract */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-[#E2E8F0]">
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-[#E2E8F0] print:hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
           {/* Zone 1: Single text wordmark */}
           <button
@@ -116,7 +116,7 @@ export function PublicLayout({ currentPath, onNavigate, children }: LayoutProps)
 
       <main className="flex-1">{children}</main>
 
-      <footer className="bg-white border-t border-[#E2E8F0] mt-16">
+      <footer className="bg-white border-t border-[#E2E8F0] mt-16 print:hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div>

@@ -33,6 +33,11 @@ import {
   saveActiveAttemptAnswers,
   submitActiveAttempt,
 } from '../lib/localExamStore';
+import {
+  applyPresentationOrder,
+  getVisibleHeadingLabel,
+  VISIBLE_OPTION_LABELS,
+} from '../lib/randomisation';
 
 interface ExamPageProps {
   onNavigate: (path: string) => void;
@@ -58,7 +63,7 @@ export function ExamPage({ onNavigate }: ExamPageProps) {
   const autoTriggerRef = useRef(false);
   const savePulseTimerRef = useRef<number | null>(null);
 
-  // Initialize & reconcile reload-safe timers
+  // Initialize & reconcile reload-safe timers plus persisted attempt randomisation
   useEffect(() => {
     const active = getActiveAttempt();
     if (!active) {
@@ -78,8 +83,12 @@ export function ExamPage({ onNavigate }: ExamPageProps) {
       return;
     }
 
+    const orderedQuestions = extractPublicQuestions(bundle.questions).map((q) =>
+      applyPresentationOrder(q, reconciled.presentationOrder)
+    );
+
     setAttempt(reconciled);
-    setPublicQuestions(extractPublicQuestions(bundle.questions));
+    setPublicQuestions(orderedQuestions);
     setAnswers(reconciled.answers || createEmptySubmittedAnswers());
     if (reconciled.currentSection !== 'completed') {
       setCurrentSection(reconciled.currentSection);
@@ -390,11 +399,21 @@ export function ExamPage({ onNavigate }: ExamPageProps) {
       <div className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Question Canvas */}
         <section className="lg:col-span-9 flex flex-col gap-5">
+          {/* Optional Writing Pacing Guide (No extra timers) */}
+          {currentSection === 'writing' && (
+            <div className="bg-[#EFF6FF] border border-[#BFDBFE] rounded-xl px-4 py-3 text-xs text-[#172033] flex flex-wrap items-center justify-between gap-2">
+              <span className="font-semibold text-[#2563EB]">Suggested Writing Time Guide (Optional Pacing):</span>
+              <span className="text-[#64748B] tabular-nums">
+                Part 1: up to 3 mins · Part 2: up to 7 mins · Part 3: up to 10 mins · Part 4: ~30 mins remaining
+              </span>
+            </div>
+          )}
+
           {currentQuestion ? (
             <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 sm:p-8 shadow-xs">
               <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E2E8F0]">
                 <div className="flex items-center gap-2 text-xs font-medium text-[#64748B]">
-                  <span className="text-[#2563EB] font-semibold">
+                  <span className="text-[#2563EB] font-semibold tabular-nums">
                     Question {activeIndex + 1} of {sectionQuestions.length}
                   </span>
                   <span aria-hidden="true">·</span>
@@ -427,12 +446,15 @@ export function ExamPage({ onNavigate }: ExamPageProps) {
                     {currentQuestion.questionContent.prompt}
                   </h2>
                   <div className="space-y-3" role="radiogroup" aria-label="Answer choices">
-                    {(currentQuestion.answerOptions || []).map((opt) => {
+                    {(currentQuestion.answerOptions || []).map((opt, optIdx) => {
                       const selected = answers.mcq[currentQuestion.questionId] === opt.id;
+                      const visibleLabel = VISIBLE_OPTION_LABELS[optIdx] ?? String(optIdx + 1);
                       return (
                         <button
                           key={opt.id}
                           type="button"
+                          role="radio"
+                          aria-checked={selected}
                           disabled={isCurrentSectionLocked}
                           onClick={() =>
                             updateAnswers((prev) => ({
@@ -451,7 +473,7 @@ export function ExamPage({ onNavigate }: ExamPageProps) {
                               selected ? 'bg-[#2563EB] text-white' : 'bg-[#F1F5F9] text-[#64748B]'
                             }`}
                           >
-                            {opt.id}
+                            {visibleLabel}
                           </span>
                           <span className="text-base">{opt.text}</span>
                         </button>
@@ -591,73 +613,153 @@ export function ExamPage({ onNavigate }: ExamPageProps) {
                 </div>
               )}
 
-              {/* 4. Reading Part 4: Long Text Comprehension */}
-              {currentQuestion.questionType === 'reading_long_heading' && (
-                <div className="mt-5 space-y-5">
-                  <h2 className="text-xl font-bold text-[#172033]">
-                    {currentQuestion.questionContent.passageTitle}
-                  </h2>
-                  <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-                    <div className="xl:col-span-7 space-y-4 max-h-[65vh] overflow-y-auto pr-2">
-                      {(currentQuestion.questionContent.paragraphs || []).map((para) => (
-                        <div key={para.id} className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
-                          <p className="text-xs font-bold text-[#2563EB] mb-1">{para.label}</p>
-                          <p className="text-sm sm:text-[15px] text-[#172033] leading-relaxed">{para.text}</p>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="xl:col-span-5 space-y-4">
-                      <div className="p-4 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE]">
-                        <p className="text-xs font-bold text-[#172033] mb-2">Available Headings (1 extra unused)</p>
-                        <ul className="space-y-1.5 text-xs text-[#172033]">
-                          {(currentQuestion.questionContent.headings || []).map((h) => (
-                            <li key={h.id}>
-                              <strong className="font-mono text-[#2563EB]">{h.id}:</strong> {h.text}
-                            </li>
-                          ))}
-                        </ul>
+              {/* 4. Reading Part 4: Long Text Comprehension (Strict 1-to-1 Heading Assignment) */}
+              {currentQuestion.questionType === 'reading_long_heading' && (() => {
+                const headingMap = answers.headingMatch[currentQuestion.questionId] || {};
+                const headings = currentQuestion.questionContent.headings || [];
+                const paragraphs = currentQuestion.questionContent.paragraphs || [];
+                const assignedParaByHeading = new Map<string, { id: string; label: string }>();
+                for (const p of paragraphs) {
+                  const assignedH = headingMap[p.id];
+                  if (assignedH) {
+                    assignedParaByHeading.set(assignedH, { id: p.id, label: p.label });
+                  }
+                }
+
+                return (
+                  <div className="mt-5 space-y-5">
+                    <h2 className="text-xl font-bold text-[#172033]">
+                      {currentQuestion.questionContent.passageTitle}
+                    </h2>
+                    <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+                      <div className="xl:col-span-7 space-y-4 max-h-[65vh] overflow-y-auto pr-2">
+                        {paragraphs.map((para) => (
+                          <div key={para.id} className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
+                            <p className="text-xs font-bold text-[#2563EB] mb-1">{para.label}</p>
+                            <p className="text-sm sm:text-[15px] text-[#172033] leading-relaxed">{para.text}</p>
+                          </div>
+                        ))}
                       </div>
-                      <div className="space-y-2.5">
-                        {(currentQuestion.questionContent.paragraphs || []).map((para) => {
-                          const currentVal = answers.headingMatch[currentQuestion.questionId]?.[para.id] || '';
-                          return (
-                            <div key={para.id} className="flex items-center justify-between gap-3 p-3 rounded-lg border border-[#E2E8F0] bg-white">
-                              <label htmlFor={`head-${para.id}`} className="text-sm font-semibold text-[#172033] shrink-0">
-                                {para.label}
-                              </label>
-                              <select
-                                id={`head-${para.id}`}
-                                disabled={isCurrentSectionLocked}
-                                value={currentVal}
-                                onChange={(e) =>
-                                  updateAnswers((prev) => ({
-                                    ...prev,
-                                    headingMatch: {
-                                      ...prev.headingMatch,
-                                      [currentQuestion.questionId]: {
-                                        ...(prev.headingMatch[currentQuestion.questionId] || {}),
-                                        [para.id]: e.target.value,
-                                      },
-                                    },
-                                  }))
-                                }
-                                className="flex-1 min-w-0 px-2.5 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-lg"
+                      <div className="xl:col-span-5 space-y-4">
+                        <div className="p-4 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE]">
+                          <p className="text-xs font-bold text-[#172033] mb-2">
+                            Available Headings (One-to-One Match · 1 Extra Unused)
+                          </p>
+                          <ul className="space-y-1.5 text-xs text-[#172033]">
+                            {headings.map((h, hIdx) => {
+                              const visibleH = getVisibleHeadingLabel(
+                                currentQuestion.questionId,
+                                h.id,
+                                headings,
+                                attempt.presentationOrder
+                              ) || `H${hIdx + 1}`;
+                              const usedBy = assignedParaByHeading.get(h.id);
+                              return (
+                                <li
+                                  key={h.id}
+                                  className={usedBy ? 'text-[#64748B]' : 'text-[#172033]'}
+                                >
+                                  <strong className="font-mono text-[#2563EB]">{visibleH}:</strong>{' '}
+                                  {h.text}
+                                  {usedBy && (
+                                    <span className="ml-1.5 text-[11px] font-medium text-[#15803D]">
+                                      (Assigned: {usedBy.label})
+                                    </span>
+                                  )}
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </div>
+                        <div className="space-y-2.5">
+                          {paragraphs.map((para) => {
+                            const currentVal = headingMap[para.id] || '';
+                            return (
+                              <div
+                                key={para.id}
+                                className="flex items-center justify-between gap-2.5 p-3 rounded-lg border border-[#E2E8F0] bg-white"
                               >
-                                <option value="">Select heading...</option>
-                                {(currentQuestion.questionContent.headings || []).map((h) => (
-                                  <option key={h.id} value={h.id}>
-                                    {h.id} — {h.text}
-                                  </option>
-                                ))}
-                              </select>
-                            </div>
-                          );
-                        })}
+                                <label htmlFor={`head-${para.id}`} className="text-sm font-semibold text-[#172033] shrink-0">
+                                  {para.label}
+                                </label>
+                                <select
+                                  id={`head-${para.id}`}
+                                  disabled={isCurrentSectionLocked}
+                                  value={currentVal}
+                                  onChange={(e) => {
+                                    const nextH = e.target.value;
+                                    // Prevent assigning a heading already claimed by another paragraph
+                                    const claimed = assignedParaByHeading.get(nextH);
+                                    if (nextH && claimed && claimed.id !== para.id) {
+                                      return;
+                                    }
+                                    updateAnswers((prev) => {
+                                      const prevMap = { ...(prev.headingMatch[currentQuestion.questionId] || {}) };
+                                      if (!nextH) {
+                                        delete prevMap[para.id];
+                                      } else {
+                                        prevMap[para.id] = nextH;
+                                      }
+                                      return {
+                                        ...prev,
+                                        headingMatch: {
+                                          ...prev.headingMatch,
+                                          [currentQuestion.questionId]: prevMap,
+                                        },
+                                      };
+                                    });
+                                  }}
+                                  className="flex-1 min-w-0 px-2.5 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-lg"
+                                >
+                                  <option value="">Select heading...</option>
+                                  {headings.map((h, hIdx) => {
+                                    const visibleH = getVisibleHeadingLabel(
+                                      currentQuestion.questionId,
+                                      h.id,
+                                      headings,
+                                      attempt.presentationOrder
+                                    ) || `H${hIdx + 1}`;
+                                    const claimed = assignedParaByHeading.get(h.id);
+                                    const usedElsewhere = Boolean(claimed && claimed.id !== para.id);
+                                    return (
+                                      <option key={h.id} value={h.id} disabled={usedElsewhere}>
+                                        {visibleH} — {h.text}
+                                        {usedElsewhere ? ` (Assigned to ${claimed?.label})` : ''}
+                                      </option>
+                                    );
+                                  })}
+                                </select>
+                                {currentVal && !isCurrentSectionLocked && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      updateAnswers((prev) => {
+                                        const prevMap = { ...(prev.headingMatch[currentQuestion.questionId] || {}) };
+                                        delete prevMap[para.id];
+                                        return {
+                                          ...prev,
+                                          headingMatch: {
+                                            ...prev.headingMatch,
+                                            [currentQuestion.questionId]: prevMap,
+                                          },
+                                        };
+                                      })
+                                    }
+                                    aria-label={`Clear heading for ${para.label}`}
+                                    className="px-2 py-1 text-[11px] font-medium text-[#64748B] hover:text-[#DC2626] bg-[#F8FAFC] border border-[#E2E8F0] rounded cursor-pointer shrink-0"
+                                  >
+                                    Clear
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              )}
+                );
+              })()}
 
               {/* 5. Writing Part 1: Word-level chat responses */}
               {currentQuestion.questionType === 'writing_part1_short' && (
@@ -945,7 +1047,7 @@ export function ExamPage({ onNavigate }: ExamPageProps) {
                 <p className="mt-1 text-sm text-[#64748B]">
                   You have answered <strong>{sectionAnsweredCount}</strong> of{' '}
                   <strong>{sectionQuestions.length}</strong> items in this section (
-                  {sectionQuestions.length - sectionAnsweredCount} unanswered). Once you advance, this section will be locked and cannot be reopened.
+                  {sectionQuestions.length - sectionAnsweredCount} unanswered). Once you advance, this section will be locked and cannot be reopened, and unused time from this section is not carried forward.
                 </p>
               </div>
             </div>
